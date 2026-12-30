@@ -8,15 +8,23 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/audio/audio_handler_provider.dart';
 import '../core/audio/audio_session_config.dart';
+import '../core/errors/melo_exception.dart';
 import '../core/platform/notification_permission.dart';
 import '../features/accounts/accounts_controller.dart';
 import '../features/accounts/platform_brand.dart';
+import '../features/auth/melo_auth_controller.dart';
+import '../features/birthday/birthday_poster_page.dart';
+import '../features/birthday/birthday_preferences.dart';
+import '../features/birthday/birthday_prompt_sheet.dart';
+import '../features/birthday/birthday_song.dart';
+import '../features/birthday/birthday_utils.dart';
 import '../features/discover/daily_recommendation_controller.dart';
 import '../features/discover/data/discover_carousel_repository.dart';
 import '../features/discover/data/podcast_repository.dart';
 import '../features/discover/data/rem_default_playlist_repository.dart';
 import '../features/discover/listening_stats_controller.dart';
 import '../features/player/desktop_lyrics_controller.dart';
+import '../features/player/player_controller.dart';
 import '../features/settings/settings_controller.dart';
 import 'auto_open_player_controller.dart';
 import 'auto_update_checker.dart';
@@ -93,6 +101,90 @@ class _MeloAppState extends ConsumerState<MeloApp> with WidgetsBindingObserver {
     }
     setState(() => _showSplash = false);
     unawaited(_syncNotificationPermission());
+    unawaited(_handleBirthdayLaunch());
+    unawaited(_maybeShowBirthdayPrompt());
+  }
+
+  /// 生日当天首次启动：海报结束后自动播放一次生日彩蛋歌曲。
+  Future<void> _handleBirthdayLaunch() async {
+    final auth = ref.read(meloAuthControllerProvider);
+    final account = auth.account;
+    if (!auth.isSignedIn || account == null) {
+      return;
+    }
+    final now = DateTime.now();
+    if (!isBirthdayToday(account.birthday, now: now)) {
+      return;
+    }
+    final preferences = ref.read(birthdayPreferencesProvider);
+    if (await preferences.hasPlayedSongToday(account.id, now)) {
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+    final song = await buildBirthdaySong();
+    if (!mounted) {
+      return;
+    }
+    final started = await ref
+        .read(playerControllerProvider.notifier)
+        .playBirthdaySong(song: song);
+    if (started) {
+      await preferences.markSongPlayed(account.id, now);
+    }
+  }
+
+  /// 已登录但尚未填写生日的账号：每个提示策略版本展示一次非阻断补填抽屉。
+  Future<void> _maybeShowBirthdayPrompt() async {
+    // 等主界面完成首帧与转场，再弹出提示，避免与启动动画争抢视觉焦点。
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    if (!mounted) {
+      return;
+    }
+    final auth = ref.read(meloAuthControllerProvider);
+    final account = auth.account;
+    if (!auth.isSignedIn || account == null || account.birthday != null) {
+      return;
+    }
+    final preferences = ref.read(birthdayPreferencesProvider);
+    if (await preferences.hasSeenPrompt(account.id)) {
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+    final overlayContext = appNavigatorKey.currentState?.overlay?.context;
+    if (overlayContext == null || !overlayContext.mounted) {
+      return;
+    }
+    await preferences.markPromptSeen(account.id);
+    if (!overlayContext.mounted) {
+      return;
+    }
+    final selected = await showBirthdayPromptSheet(
+      overlayContext,
+      initialBirthday: account.birthday,
+    );
+    if (selected == null || !mounted) {
+      return;
+    }
+    try {
+      await ref
+          .read(meloAuthControllerProvider.notifier)
+          .updateProfile(birthday: selected);
+      appScaffoldMessengerKey.currentState?.showSnackBar(
+        const SnackBar(content: Text('生日已保存')),
+      );
+    } on MeloException catch (error) {
+      appScaffoldMessengerKey.currentState?.showSnackBar(
+        SnackBar(content: Text(error.message)),
+      );
+    } catch (_) {
+      appScaffoldMessengerKey.currentState?.showSnackBar(
+        const SnackBar(content: Text('保存失败，请稍后重试')),
+      );
+    }
   }
 
   /// 首次启动时申请通知权限，并把结果写入「通知栏播放控件」开关。
@@ -206,6 +298,12 @@ class _MeloAppState extends ConsumerState<MeloApp> with WidgetsBindingObserver {
         (settings) => settings.predictiveBackEnabled,
       ),
     );
+    // 生日当天每次冷启动都用定制海报替代普通启动页。
+    final birthdayAge = ref.watch(
+      meloAuthControllerProvider.select(
+        (auth) => birthdayAgeToday(auth.account?.birthday),
+      ),
+    );
 
     return Stack(
       textDirection: TextDirection.ltr,
@@ -251,7 +349,12 @@ class _MeloAppState extends ConsumerState<MeloApp> with WidgetsBindingObserver {
                 children: [
                   ColoredBox(color: scheme.surface, child: child!),
                   if (_showSplash)
-                    LaunchSplash(onFinished: _handleSplashFinished),
+                    birthdayAge != null
+                        ? BirthdayPosterPage(
+                            age: birthdayAge,
+                            onFinished: _handleSplashFinished,
+                          )
+                        : LaunchSplash(onFinished: _handleSplashFinished),
                 ],
               ),
             );

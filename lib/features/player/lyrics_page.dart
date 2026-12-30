@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -10,9 +9,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/diagnostics/lyrics_diagnostics.dart';
-import '../../core/network/http_headers.dart';
 import '../../shared/haptics/app_haptics.dart';
 import '../../shared/widgets/circle_icon_button.dart';
+import '../../shared/widgets/song_cover_image.dart';
 import '../search/data/search_models.dart';
 import '../settings/settings_controller.dart';
 import 'data/lyrics/lyric_interlude.dart';
@@ -437,15 +436,13 @@ class _RotatingCoverState extends State<_RotatingCover>
                     color: widget.fallback.withValues(alpha: 0.6),
                   ),
                 )
-              : CachedNetworkImage(
-                  imageUrl: url,
-                  httpHeaders: coverImageHeaders,
-                  fit: BoxFit.cover,
+              : SongCoverImage(
+                  url: url,
                   memCacheWidth: cacheWidth,
-                  placeholder: (context, _) => ColoredBox(
+                  placeholderBuilder: (context) => ColoredBox(
                     color: widget.fallback.withValues(alpha: 0.12),
                   ),
-                  errorWidget: (context, _, _) => ColoredBox(
+                  errorBuilder: (context) => ColoredBox(
                     color: widget.fallback.withValues(alpha: 0.12),
                     child: Icon(
                       Icons.music_note_rounded,

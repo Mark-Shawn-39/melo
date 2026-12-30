@@ -12,6 +12,7 @@ import '../../shared/widgets/circle_icon_button.dart';
 import '../../shared/widgets/page_header.dart';
 import '../auth/data/melo_auth_models.dart';
 import '../auth/melo_auth_controller.dart';
+import '../birthday/birthday_utils.dart';
 import 'widgets/settings_tile.dart';
 
 /// Melo 账号页：展示登录状态与账号资料，并提供登录 / 退出入口。
@@ -87,6 +88,14 @@ class _MeloAccountPageState extends ConsumerState<MeloAccountPage> {
                                 _copyAccountId(context, account.id),
                             icon: const Icon(Icons.copy_rounded),
                           ),
+                        ),
+                        SettingsTile(
+                          icon: Icons.cake_rounded,
+                          title: '生日',
+                          subtitle: '生日当天为你准备一份小惊喜',
+                          badge: formatBirthdayDisplay(account.birthday),
+                          showChevron: true,
+                          onTap: () => _editBirthday(account),
                         ),
                       ],
                     ),
@@ -179,6 +188,32 @@ class _MeloAccountPageState extends ConsumerState<MeloAccountPage> {
             signature: draft.signature,
           );
     }, successText: '资料已更新');
+  }
+
+  /// 点击生日：在抽屉里选择、修改或清除生日。
+  Future<void> _editBirthday(MeloAccount account) async {
+    if (_savingProfile) {
+      return;
+    }
+    final draft = await showModalBottomSheet<_BirthdayDraft>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) =>
+          _BirthdayPickerSheet(current: account.birthday),
+    );
+    if (draft == null || !mounted) {
+      return;
+    }
+    final value = draft.value;
+    if (value == (account.birthday ?? '')) {
+      return;
+    }
+    await _saveProfile(() async {
+      await ref
+          .read(meloAuthControllerProvider.notifier)
+          .updateProfile(birthday: value);
+    }, successText: value.isEmpty ? '生日已清除' : '生日已更新');
   }
 
   /// 点击头像：从相册选择图片，压缩后以 data URL 随资料一起保存。
@@ -323,6 +358,155 @@ String _imageMimeType(Uint8List bytes) {
 typedef _ProfileDraft = ({String nickname, String signature});
 
 enum _ProfileField { nickname, signature }
+
+typedef _BirthdayDraft = ({String value});
+
+/// 生日设置抽屉：选择日期后保存，已填写时可清除。
+class _BirthdayPickerSheet extends StatefulWidget {
+  const _BirthdayPickerSheet({required this.current});
+
+  final String? current;
+
+  @override
+  State<_BirthdayPickerSheet> createState() => _BirthdayPickerSheetState();
+}
+
+class _BirthdayPickerSheetState extends State<_BirthdayPickerSheet> {
+  DateTime? _selected;
+
+  @override
+  void initState() {
+    super.initState();
+    _selected = parseBirthday(widget.current);
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selected ?? DateTime(2000, 1, 1),
+      firstDate: DateTime(1900, 1, 1),
+      lastDate: DateTime.now(),
+      locale: const Locale('zh', 'CN'),
+      helpText: '选择生日',
+      cancelText: '取消',
+      confirmText: '确定',
+    );
+    if (picked == null || !mounted) {
+      return;
+    }
+    setState(() => _selected = picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final selected = _selected;
+    final hasExisting = parseBirthday(widget.current) != null;
+
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          4,
+          20,
+          MediaQuery.viewInsetsOf(context).bottom + 24,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '设置生日',
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '生日当天打开 Melo 会收到一份专属海报与歌曲。生日仅用于这一天的祝福，不会公开展示。',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+                height: 1.5,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Material(
+              color: scheme.surfaceContainer,
+              borderRadius: BorderRadius.circular(18),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: _pickDate,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.cake_rounded, color: scheme.primary),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          selected == null
+                              ? '选择日期'
+                              : formatBirthdayDisplay(
+                                  formatBirthdayValue(selected),
+                                ),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: selected == null
+                                ? scheme.onSurfaceVariant
+                                : scheme.onSurface,
+                          ),
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                if (hasExisting)
+                  TextButton(
+                    onPressed: () =>
+                        Navigator.of(context).pop<_BirthdayDraft>((value: '')),
+                    child: const Text('清除生日'),
+                  ),
+                const Spacer(),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('取消'),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: selected == null
+                      ? null
+                      : () => Navigator.of(context).pop<_BirthdayDraft>((
+                          value: formatBirthdayValue(selected),
+                        )),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(96, 44),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: const Text('保存'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 /// 昵称与个性签名的合并编辑抽屉。
 ///

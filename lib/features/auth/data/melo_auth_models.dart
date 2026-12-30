@@ -1,3 +1,5 @@
+import '../../birthday/birthday_utils.dart';
+
 /// Melo 自建账号的公开资料。
 class MeloAccount {
   const MeloAccount({
@@ -7,6 +9,7 @@ class MeloAccount {
     required this.email,
     required this.signature,
     required this.role,
+    this.birthday,
     this.createdAt,
   });
 
@@ -22,6 +25,7 @@ class MeloAccount {
       email: json['email'] as String? ?? '',
       signature: json['signature'] as String? ?? '',
       role: json['role'] as String? ?? 'user',
+      birthday: _normalizeBirthdayValue(json['birthday']),
       createdAt: _parseServerTime(json['createdAt']),
     );
   }
@@ -32,6 +36,9 @@ class MeloAccount {
   final String email;
   final String signature;
   final String role;
+
+  /// 生日（`YYYY-MM-DD`）；未填写时为 null，随登录态一起本地缓存。
+  final String? birthday;
   final DateTime? createdAt;
 
   /// 昵称允许重名，仅 [id] 是唯一标识。
@@ -44,8 +51,17 @@ class MeloAccount {
     'email': email,
     'signature': signature,
     'role': role,
+    'birthday': ?birthday,
     if (createdAt != null) 'createdAt': createdAt!.toIso8601String(),
   };
+}
+
+String? _normalizeBirthdayValue(Object? value) {
+  if (value is! String) {
+    return null;
+  }
+  final parsed = parseBirthday(value);
+  return parsed == null ? null : formatBirthdayValue(parsed);
 }
 
 /// 服务端签发的一对登录令牌。

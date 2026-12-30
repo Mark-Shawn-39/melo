@@ -195,9 +195,10 @@ class PlayerController extends Notifier<PlayerState> {
       if (platform == null || track == null) {
         return;
       }
-      await ref
-          .read(favoritesControllerProvider.notifier)
-          .toggle((platform: platform, song: track));
+      await ref.read(favoritesControllerProvider.notifier).toggle((
+        platform: platform,
+        song: track,
+      ));
     };
 
     _playbackSubscription = _handler.playbackState.listen((playback) {
@@ -249,9 +250,7 @@ class PlayerController extends Notifier<PlayerState> {
         }
         _clearSeekTarget();
       }
-      LyricsDiagnostics.trace('pos.stream', {
-        'posMs': position.inMilliseconds,
-      });
+      LyricsDiagnostics.trace('pos.stream', {'posMs': position.inMilliseconds});
       _accumulateListening(position);
       _setPosition(position);
       _maybePrefetchNext(position);
@@ -378,6 +377,35 @@ class PlayerController extends Notifier<PlayerState> {
       ref.read(playerPageOpenRequestProvider.notifier).request();
     }
     return started;
+  }
+
+  /// 自动播放生日歌曲。
+  ///
+  /// 生日歌曲是本地打包的 QQ 音乐曲目，按正常单曲队列播放：计入收听历史与
+  /// 听歌统计，支持收藏、下一首/上一首等常规操作；不主动跳转播放页。
+  Future<bool> playBirthdaySong({required SearchSong song}) async {
+    final entry = QueueEntry(
+      uid: _nextQueueUid++,
+      track: (platform: SearchPlatform.qqMusic, song: song),
+    );
+    return _startEntry(
+      entry,
+      commit: () {
+        _shuffleHistory.clear();
+        _fetchNextDiscoveryTrack = null;
+        _discoveryPlayed.clear();
+        state = state.copyWith(
+          queue: [entry],
+          queueIndex: 0,
+          queueSourceName: '生日惊喜',
+          queueSourceId: 'melo-birthday',
+          platform: entry.platform,
+          track: entry.song,
+          duration: entry.song.duration,
+          isDiscovering: false,
+        );
+      },
+    );
   }
 
   /// 进入「随机推荐」的发现新歌模式。
@@ -805,6 +833,38 @@ class PlayerController extends Notifier<PlayerState> {
         .fetch(platform: entry.platform, song: entry.song)
         .ignore();
 
+    // 本地打包的彩蛋音频（如生日歌）直接读取应用资源，不换取直链也不写入缓存。
+    final audioAsset = entry.song.extras['audioAsset'];
+    if (audioAsset is String && audioAsset.isNotEmpty) {
+      try {
+        await _handler.playAsset(
+          assetPath: audioAsset,
+          item: _mediaItemFor(entry),
+        );
+        if (token != _playToken) {
+          return false;
+        }
+        _commitStart(entry, PlaybackQuality.high, PlaybackQuality.high, commit);
+        return true;
+      } catch (error, stackTrace) {
+        if (token != _playToken) {
+          return false;
+        }
+        appLogger.e('播放本地彩蛋音频失败', error: error, stackTrace: stackTrace);
+        _activeQuality = previousQuality;
+        _completionHandled = previousCompletionHandled;
+        final playback = _handler.playbackState.value;
+        state = state.copyWith(
+          isLoading: false,
+          isPlaying:
+              playback.playing &&
+              playback.processingState != AudioProcessingState.completed,
+          error: '播放失败',
+        );
+        return false;
+      }
+    }
+
     final requestedQuality = entry.platform == SearchPlatform.podcast
         ? PlaybackQuality.standard
         : ref.read(playbackQualityProvider);
@@ -992,7 +1052,9 @@ class PlayerController extends Notifier<PlayerState> {
   /// 这里比较的是「用户请求的音质」而不是实际命中音质，避免服务端回退后
   /// 反复触发切换。
   void _applyQualityAfterStart(QueueEntry entry, PlaybackQuality requested) {
-    if (entry.platform == SearchPlatform.podcast) {
+    final localAudio = entry.song.extras['audioAsset'];
+    if (entry.platform == SearchPlatform.podcast ||
+        (localAudio is String && localAudio.isNotEmpty)) {
       return;
     }
     final latest = ref.read(playbackQualityProvider);
@@ -1014,8 +1076,10 @@ class PlayerController extends Notifier<PlayerState> {
     if (entry == null || _activeQuality == null) {
       return true;
     }
-    // 播客只有上传时的原始音频，没有可切换的音质档位。
-    if (entry.platform == SearchPlatform.podcast) {
+    // 播客与本地打包音源没有可切换的在线音质档位。
+    final localAudio = entry.song.extras['audioAsset'];
+    if (entry.platform == SearchPlatform.podcast ||
+        (localAudio is String && localAudio.isNotEmpty)) {
       return true;
     }
 
@@ -1141,15 +1205,20 @@ class PlayerController extends Notifier<PlayerState> {
 
   MediaItem _mediaItemFor(QueueEntry entry) {
     final cover = entry.song.coverUrl;
+    // 本地彩蛋曲目的封面是打包资源，提前写出到缓存文件后以 file:// 交给通知栏。
+    final artFileUri = entry.song.extras['artFileUri'];
+    final hasArtFile = artFileUri is String && artFileUri.isNotEmpty;
     return MediaItem(
       id: '${entry.platform.serverKey}:${entry.song.id}',
       title: entry.song.title,
       artist: entry.song.artist,
       album: entry.song.album,
       duration: entry.song.duration,
-      artUri: cover == null || cover.isEmpty ? null : Uri.tryParse(cover),
-      // 播客封面来自对象存储，不需要网易云防盗链 Referer。
-      artHeaders: entry.platform == SearchPlatform.podcast
+      artUri: hasArtFile
+          ? Uri.tryParse(artFileUri)
+          : (cover == null || cover.isEmpty ? null : Uri.tryParse(cover)),
+      // 播客封面来自对象存储，本地彩蛋封面来自文件，都不需要防盗链 Referer。
+      artHeaders: entry.platform == SearchPlatform.podcast || hasArtFile
           ? null
           : coverImageHeaders,
     );

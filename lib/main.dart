@@ -8,6 +8,8 @@ import 'core/audio/audio_handler_provider.dart';
 import 'core/audio/audio_session_config.dart';
 import 'core/audio/melo_audio_handler.dart';
 import 'core/diagnostics/lyrics_diagnostics.dart';
+import 'features/auth/data/melo_auth_store.dart';
+import 'features/auth/melo_auth_controller.dart';
 import 'features/settings/data/settings_repository.dart';
 import 'features/settings/settings_controller.dart';
 
@@ -16,6 +18,8 @@ Future<void> main() async {
 
   // 设置读取与后台音频服务启动互不依赖，并行执行以缩短冷启动等待。
   final settingsFuture = SettingsRepository(SharedPreferencesAsync()).load();
+  // 提前读取本地登录态，让启动页首帧就能判断今天是否需要展示生日海报。
+  final initialAuthSessionFuture = readInitialMeloAuthSession();
   final audioHandlerFuture = AudioService.init(
     builder: MeloAudioHandler.new,
     config: const AudioServiceConfig(
@@ -31,6 +35,7 @@ Future<void> main() async {
 
   // 先读取本地设置，避免首帧使用错误的主题模式或播放偏好。
   final initialSettings = await settingsFuture;
+  final initialAuthSession = await initialAuthSessionFuture;
   await applyAudioSession(
     allowPlayWithOthers: initialSettings.allowPlayWithOthers,
   );
@@ -47,6 +52,7 @@ Future<void> main() async {
       overrides: [
         audioHandlerProvider.overrideWithValue(audioHandler),
         initialSettingsProvider.overrideWithValue(initialSettings),
+        initialMeloAuthSessionProvider.overrideWithValue(initialAuthSession),
       ],
       child: const MeloApp(),
     ),

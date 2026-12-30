@@ -51,3 +51,8 @@ class MeloAuthStore {
 final meloAuthStoreProvider = Provider<MeloAuthStore>(
   (ref) => MeloAuthStore(const FlutterSecureStorage()),
 );
+
+/// 冷启动时在 runApp 前读取一次本地登录态，供启动页首帧判断生日彩蛋。
+Future<MeloAuthSession?> readInitialMeloAuthSession() {
+  return MeloAuthStore(const FlutterSecureStorage()).read();
+}

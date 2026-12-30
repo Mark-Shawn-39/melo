@@ -74,6 +74,7 @@ class MeloAuthApi {
     String? displayName,
     String? signature,
     String? avatar,
+    String? birthday,
   }) async {
     final payload = await _authorized(
       (base) => _dio.patch<Map<String, dynamic>>(
@@ -82,6 +83,7 @@ class MeloAuthApi {
           'displayName': ?displayName,
           'signature': ?signature,
           'avatar': ?avatar,
+          'birthday': ?birthday,
         },
         options: _authOptions(accessToken),
       ),

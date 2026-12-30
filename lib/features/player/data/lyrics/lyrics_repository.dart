@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/logging/app_logger.dart';
@@ -78,12 +79,19 @@ class LyricsRepository {
   }) async {
     Lyrics? lyrics;
     try {
-      lyrics = switch (platform) {
-        SearchPlatform.netease => await _netease.fetch(song),
-        SearchPlatform.qqMusic => await _qq.fetch(song),
-        SearchPlatform.kugou => await _kugou.fetch(song),
-        SearchPlatform.podcast => await _fetchPodcast(song),
-      };
+      final rawAsset = song.extras['lyricsAsset'];
+      final asset = rawAsset is String ? rawAsset.trim() : '';
+      if (asset.isNotEmpty) {
+        // 本地打包的歌词（如生日歌曲）优先于平台接口，保证离线可用。
+        lyrics = await _fetchLocalLyrics(platform, song, asset);
+      } else {
+        lyrics = switch (platform) {
+          SearchPlatform.netease => await _netease.fetch(song),
+          SearchPlatform.qqMusic => await _qq.fetch(song),
+          SearchPlatform.kugou => await _kugou.fetch(song),
+          SearchPlatform.podcast => await _fetchPodcast(song),
+        };
+      }
     } catch (error, stackTrace) {
       appLogger.e('获取歌词失败', error: error, stackTrace: stackTrace);
     }
@@ -95,6 +103,25 @@ class LyricsRepository {
     _remember(key, lyrics);
     await _cache.write(key, lyrics);
     return lyrics;
+  }
+
+  /// 读取打包在应用内的本地 LRC 歌词。
+  Future<Lyrics?> _fetchLocalLyrics(
+    SearchPlatform platform,
+    SearchSong song,
+    String asset,
+  ) async {
+    final text = await rootBundle.loadString(asset);
+    return LyricParser.parseUploaded(
+      text,
+      source: LyricsSource(
+        platform: platform.name,
+        songId: song.id,
+        format: 'lrc',
+        fetchedAt: DateTime.now(),
+      ),
+      song: song,
+    );
   }
 
   /// 播客歌词来自管理后台上传的歌词文件，可为普通 LRC 或逐字格式。

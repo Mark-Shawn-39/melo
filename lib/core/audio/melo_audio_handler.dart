@@ -201,6 +201,17 @@ class MeloAudioHandler extends BaseAudioHandler {
     await _beginPlayback();
   }
 
+  /// 播放应用内打包的音频资源（如生日彩蛋歌曲）。
+  Future<void> playAsset({
+    required String assetPath,
+    required MediaItem item,
+  }) async {
+    await _cancelCacheProgress();
+    mediaItem.add(item);
+    await _player.setAudioSource(AudioSource.asset(assetPath), preload: true);
+    await _beginPlayback();
+  }
+
   /// 立即切换在线音源，并从原进度继续。
   ///
   /// 新音源会先在后台准备好，准备期间旧音源继续播放；只有真正替换时

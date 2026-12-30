@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'dart:async';
+
 import '../../core/errors/melo_exception.dart';
 import 'data/melo_auth_api.dart';
 import 'data/melo_auth_models.dart';
@@ -67,15 +69,28 @@ class MeloAuthController extends Notifier<MeloAuthState> {
 
   @override
   MeloAuthState build() {
+    // 冷启动时 main 已提前读取本地登录态，首帧即可同步恢复，供启动页判断生日。
+    final initial = ref.read(initialMeloAuthSessionProvider);
+    if (initial != null) {
+      if (initial.tokens.isRefreshExpired) {
+        unawaited(ref.read(meloAuthStoreProvider).clear());
+        return const MeloAuthState(status: MeloAuthStatus.signedOut);
+      }
+      Future<void>.microtask(() => _validateSession(initial));
+      return MeloAuthState(
+        status: MeloAuthStatus.signedIn,
+        account: initial.account,
+        tokens: initial.tokens,
+      );
+    }
     Future<void>.microtask(_restore);
     return const MeloAuthState();
   }
 
   Future<bool> login({required String email, required String password}) {
     return _submit(
-      () => ref
-          .read(meloAuthApiProvider)
-          .login(email: email, password: password),
+      () =>
+          ref.read(meloAuthApiProvider).login(email: email, password: password),
     );
   }
 
@@ -199,11 +214,12 @@ class MeloAuthController extends Notifier<MeloAuthState> {
     state = const MeloAuthState(status: MeloAuthStatus.signedOut);
   }
 
-  /// 修改昵称、签名或头像，并同步更新本地登录缓存。
+  /// 修改昵称、签名、头像或生日，并同步更新本地登录缓存。
   Future<MeloAccount> updateProfile({
     String? displayName,
     String? signature,
     String? avatar,
+    String? birthday,
   }) async {
     final account = await _withToken(
       (token) => ref
@@ -213,6 +229,7 @@ class MeloAuthController extends Notifier<MeloAuthState> {
             displayName: displayName,
             signature: signature,
             avatar: avatar,
+            birthday: birthday,
           ),
     );
     if (!ref.mounted || state.status != MeloAuthStatus.signedIn) {
@@ -364,6 +381,8 @@ class MeloAuthController extends Notifier<MeloAuthState> {
         return '这个用户名已被占用';
       case 'EMAIL_TAKEN':
         return '这个邮箱已被使用';
+      case 'INVALID_BIRTHDAY':
+        return '生日日期不合法';
       case 'INVALID_EMAIL_CODE':
         return '验证码不正确或已过期';
       case 'EMAIL_CODE_TOO_FREQUENT':
@@ -387,6 +406,11 @@ class MeloAuthController extends Notifier<MeloAuthState> {
     }
   }
 }
+
+/// 冷启动时在 runApp 前读取的本地登录态；用于启动页首帧判断生日彩蛋。
+final initialMeloAuthSessionProvider = Provider<MeloAuthSession?>(
+  (ref) => null,
+);
 
 final meloAuthControllerProvider =
     NotifierProvider<MeloAuthController, MeloAuthState>(MeloAuthController.new);

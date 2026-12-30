@@ -1,15 +1,14 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/network/http_headers.dart';
 import '../../shared/haptics/app_haptics.dart';
 import '../../shared/widgets/cover_art.dart';
+import '../../shared/widgets/song_cover_image.dart';
 import '../discover/recommendation_status_controller.dart';
 import '../discover/widgets/recommend_to_pool_sheet.dart';
 import '../library/favorites_controller.dart';
@@ -544,10 +543,8 @@ class _PlayerCover extends ConsumerWidget {
           if (thumbUrl == null || thumbUrl.isEmpty) {
             return ColoredBox(color: colors.surfaceContainerHigh);
           }
-          return CachedNetworkImage(
-            imageUrl: thumbUrl,
-            httpHeaders: coverImageHeaders,
-            fit: BoxFit.cover,
+          return SongCoverImage(
+            url: thumbUrl,
             memCacheWidth: cacheWidth,
             fadeInDuration: Duration.zero,
           );
@@ -564,14 +561,12 @@ class _PlayerCover extends ConsumerWidget {
               height: size,
               child: coverUrl == null || coverUrl.isEmpty
                   ? buildFallback(size)
-                  : CachedNetworkImage(
-                      imageUrl: coverUrl,
-                      httpHeaders: coverImageHeaders,
-                      fit: BoxFit.cover,
+                  : SongCoverImage(
+                      url: coverUrl,
                       memCacheWidth: cacheWidth,
                       fadeInDuration: const Duration(milliseconds: 220),
-                      placeholder: (context, _) => buildThumb(),
-                      errorWidget: (context, _, _) => buildThumb(),
+                      placeholderBuilder: (context) => buildThumb(),
+                      errorBuilder: (context) => buildThumb(),
                     ),
             ),
           ),

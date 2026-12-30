@@ -1,12 +1,11 @@
 import 'dart:math' as math;
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 
-import '../../../core/network/http_headers.dart';
 import '../../../shared/haptics/app_haptics.dart';
 import '../../../shared/widgets/cover_art.dart';
+import '../../../shared/widgets/song_cover_image.dart';
 import '../queue_models.dart';
 import 'playing_eq_icon.dart';
 
@@ -401,15 +400,13 @@ class _QueueCover extends StatelessWidget {
       return fallback;
     }
 
-    return CachedNetworkImage(
-      imageUrl: imageUrl,
-      httpHeaders: coverImageHeaders,
-      fit: BoxFit.cover,
+    return SongCoverImage(
+      url: imageUrl,
       memCacheWidth: 132,
       fadeInDuration: const Duration(milliseconds: 150),
-      placeholder: (context, url) =>
+      placeholderBuilder: (context) =>
           ColoredBox(color: scheme.surfaceContainerHighest),
-      errorWidget: (context, url, error) => fallback,
+      errorBuilder: (context) => fallback,
     );
   }
 }

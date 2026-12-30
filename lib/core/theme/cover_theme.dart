@@ -180,8 +180,11 @@ class CoverTheme {
     final completer = Completer<ui.Image>();
     // 取色只需要颜色分布，限制解码尺寸可以显著减少大封面的解码与
     // toByteData 拷贝开销；与 PixelPlayer 的 128px 取色缩略图一致。
+    final ImageProvider image = url.startsWith('assets/')
+        ? AssetImage(url)
+        : CachedNetworkImageProvider(url, headers: coverImageHeaders);
     final provider = ResizeImage(
-      CachedNetworkImageProvider(url, headers: coverImageHeaders),
+      image,
       width: 128,
       height: 128,
       policy: ResizeImagePolicy.fit,
