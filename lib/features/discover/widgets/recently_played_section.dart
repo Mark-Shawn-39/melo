@@ -1,13 +1,12 @@
 import 'dart:math' as math;
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/network/http_headers.dart';
 import '../../../core/theme/cover_theme.dart';
 import '../../../shared/widgets/cover_art.dart';
+import '../../../shared/widgets/song_cover_image.dart';
 import '../../history/data/listening_history_entry.dart';
 import '../../history/listening_history_controller.dart';
 import '../../player/player_controller.dart';
@@ -437,15 +436,13 @@ class _PillArt extends StatelessWidget {
         height: _artSize,
         child: url == null || url.isEmpty
             ? fallback
-            : CachedNetworkImage(
-                imageUrl: url,
-                httpHeaders: coverImageHeaders,
-                fit: BoxFit.cover,
+            : SongCoverImage(
+                url: url,
                 memCacheWidth: 114,
                 fadeInDuration: const Duration(milliseconds: 150),
-                placeholder: (context, url) =>
+                placeholderBuilder: (context) =>
                     ColoredBox(color: scheme.surfaceContainerHighest),
-                errorWidget: (context, url, error) => fallback,
+                errorBuilder: (context) => fallback,
               ),
       ),
     );

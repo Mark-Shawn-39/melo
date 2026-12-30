@@ -1,10 +1,9 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/network/http_headers.dart';
 import '../../../shared/widgets/cover_art.dart';
+import '../../../shared/widgets/song_cover_image.dart';
 import '../../auth/melo_auth_controller.dart';
 import '../../../core/errors/melo_exception.dart';
 import '../../search/data/search_models.dart';
@@ -322,15 +321,12 @@ class _SongCard extends StatelessWidget {
               height: 52,
               child: coverUrl == null || coverUrl.isEmpty
                   ? const SongCoverFallback()
-                  : CachedNetworkImage(
-                      imageUrl: coverUrl,
-                      httpHeaders: coverImageHeaders,
-                      fit: BoxFit.cover,
+                  : SongCoverImage(
+                      url: coverUrl,
                       memCacheWidth: 156,
-                      placeholder: (context, url) =>
+                      placeholderBuilder: (context) =>
                           ColoredBox(color: scheme.surfaceContainerHighest),
-                      errorWidget: (context, url, error) =>
-                          const SongCoverFallback(),
+                      errorBuilder: (context) => const SongCoverFallback(),
                     ),
             ),
           ),

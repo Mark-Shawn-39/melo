@@ -1,11 +1,10 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/network/http_headers.dart';
 import '../../../core/theme/cover_theme.dart';
 import '../../../shared/widgets/cover_art.dart';
+import '../../../shared/widgets/song_cover_image.dart';
 import '../data/listening_stats/listening_stats_models.dart';
 import '../listening_stats_controller.dart';
 import 'listening_charts.dart';
@@ -445,15 +444,12 @@ class _TopTrackRowState extends State<_TopTrackRow> {
                     height: 42,
                     child: coverUrl.isEmpty
                         ? coverFallback()
-                        : CachedNetworkImage(
-                            imageUrl: coverUrl,
-                            httpHeaders: coverImageHeaders,
-                            fit: BoxFit.cover,
+                        : SongCoverImage(
+                            url: coverUrl,
                             memCacheWidth: 126,
                             fadeInDuration: const Duration(milliseconds: 150),
-                            placeholder: (context, url) => coverFallback(),
-                            errorWidget: (context, url, error) =>
-                                coverFallback(),
+                            placeholderBuilder: (context) => coverFallback(),
+                            errorBuilder: (context) => coverFallback(),
                           ),
                   ),
                 ),

@@ -1,10 +1,9 @@
 import 'dart:io';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
-import '../../../core/network/http_headers.dart';
 import '../../../shared/widgets/cover_art.dart';
+import '../../../shared/widgets/song_cover_image.dart';
 import '../library_models.dart';
 
 /// 歌曲行：沿用播放队列的卡片样式。
@@ -296,15 +295,13 @@ class LibraryCover extends StatelessWidget {
         errorBuilder: (context, error, stackTrace) => fallback,
       );
     } else if (cover != null && cover.isNotEmpty) {
-      content = CachedNetworkImage(
-        imageUrl: cover,
-        httpHeaders: coverImageHeaders,
-        fit: BoxFit.cover,
+      content = SongCoverImage(
+        url: cover,
         memCacheWidth: 240,
         fadeInDuration: const Duration(milliseconds: 150),
-        placeholder: (context, url) =>
+        placeholderBuilder: (context) =>
             ColoredBox(color: scheme.surfaceContainerHighest),
-        errorWidget: (context, url, error) => fallback,
+        errorBuilder: (context) => fallback,
       );
     } else {
       content = fallback;

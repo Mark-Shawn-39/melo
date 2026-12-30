@@ -1,10 +1,9 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/network/http_headers.dart';
 import '../../../shared/widgets/cover_art.dart';
+import '../../../shared/widgets/song_cover_image.dart';
 import '../../auth/melo_auth_controller.dart';
 import '../../player/player_controller.dart';
 import '../data/recommendation/pool_recommendation.dart';
@@ -310,15 +309,13 @@ class _RecommendationCover extends StatelessWidget {
         height: _RecommendationCard._coverSize,
         child: coverUrl == null || coverUrl.isEmpty
             ? fallback
-            : CachedNetworkImage(
-                imageUrl: coverUrl,
-                httpHeaders: coverImageHeaders,
-                fit: BoxFit.cover,
+            : SongCoverImage(
+                url: coverUrl,
                 memCacheWidth: 132,
                 fadeInDuration: const Duration(milliseconds: 150),
-                placeholder: (context, url) =>
+                placeholderBuilder: (context) =>
                     ColoredBox(color: scheme.surfaceContainerHighest),
-                errorWidget: (context, url, error) => fallback,
+                errorBuilder: (context) => fallback,
               ),
       ),
     );

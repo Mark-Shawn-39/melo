@@ -1,16 +1,15 @@
 import 'dart:async';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/network/http_headers.dart';
 import '../../shared/widgets/circle_icon_button.dart';
 import '../../shared/widgets/cover_art.dart';
 import '../../shared/widgets/page_header.dart';
 import '../../shared/widgets/platform_switch_button.dart';
+import '../../shared/widgets/song_cover_image.dart';
 import '../accounts/platform_brand.dart';
 import '../player/player_controller.dart';
 import '../settings/settings_controller.dart';
@@ -1246,16 +1245,14 @@ class _SongCover extends StatelessWidget {
         height: _size,
         child: url == null
             ? fallback
-            : CachedNetworkImage(
-                imageUrl: url!,
-                httpHeaders: coverImageHeaders,
-                fit: BoxFit.cover,
+            : SongCoverImage(
+                url: url!,
                 memCacheWidth: 168,
                 fadeInDuration: const Duration(milliseconds: 150),
-                placeholder: (context, url) => Container(
+                placeholderBuilder: (context) => Container(
                   color: Theme.of(context).colorScheme.surfaceContainerHigh,
                 ),
-                errorWidget: (context, url, error) => fallback,
+                errorBuilder: (context) => fallback,
               ),
       ),
     );

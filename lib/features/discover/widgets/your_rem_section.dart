@@ -1,12 +1,11 @@
 import 'dart:async';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/network/http_headers.dart';
 import '../../../core/theme/cover_theme.dart';
+import '../../../shared/widgets/song_cover_image.dart';
 import '../../history/listening_history_controller.dart';
 import '../../library/favorites_controller.dart';
 import '../../library/playlists_controller.dart';
@@ -426,17 +425,15 @@ class _RemHeroCoverState extends State<_RemHeroCover> {
 
             final image = url == null || url.isEmpty
                 ? coverFallback()
-                : CachedNetworkImage(
-                    imageUrl: url,
-                    httpHeaders: coverImageHeaders,
-                    fit: BoxFit.cover,
+                : SongCoverImage(
+                    url: url,
                     memCacheWidth:
                         (side * MediaQuery.devicePixelRatioOf(context))
                             .round()
                             .clamp(240, 1440),
                     fadeInDuration: const Duration(milliseconds: 220),
-                    placeholder: (context, url) => coverFallback(),
-                    errorWidget: (context, url, error) => coverFallback(),
+                    placeholderBuilder: (context) => coverFallback(),
+                    errorBuilder: (context) => coverFallback(),
                   );
 
             return ClipRRect(
