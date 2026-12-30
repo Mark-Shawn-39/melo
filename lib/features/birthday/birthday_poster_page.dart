@@ -14,9 +14,13 @@ class BirthdayPosterPage extends StatefulWidget {
     super.key,
     required this.age,
     required this.onFinished,
+    this.onArtworkReady,
   });
 
   final int age;
+
+  /// 海报素材（蛋糕与数字蜡烛）加载完成后触发，用于提前开始播放生日歌曲。
+  final VoidCallback? onArtworkReady;
 
   /// 淡出动画结束后触发。
   final VoidCallback onFinished;
@@ -31,11 +35,43 @@ class _BirthdayPosterPageState extends State<BirthdayPosterPage> {
   Timer? _autoDismissTimer;
   var _opacity = 1.0;
   var _dismissing = false;
+  var _precacheStarted = false;
+  var _artworkReady = false;
 
   @override
   void initState() {
     super.initState();
     _autoDismissTimer = Timer(BirthdayConfig.posterAutoDismiss, _dismiss);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_precacheStarted) {
+      return;
+    }
+    _precacheStarted = true;
+    unawaited(_precacheArtwork());
+  }
+
+  /// 预加载并解码海报素材；解码完成后通知外部开始播放生日歌曲。
+  Future<void> _precacheArtwork() async {
+    try {
+      await Future.wait([
+        precacheImage(const AssetImage(BirthdayConfig.posterAsset), context),
+        precacheImage(
+          const AssetImage(BirthdayConfig.candleDigitsAsset),
+          context,
+        ),
+      ]);
+    } catch (_) {
+      // 图片加载失败不阻塞生日歌曲播放。
+    }
+    if (!mounted || _artworkReady) {
+      return;
+    }
+    _artworkReady = true;
+    widget.onArtworkReady?.call();
   }
 
   @override

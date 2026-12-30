@@ -66,14 +66,14 @@ class _BirthdayPromptSheetState extends State<_BirthdayPromptSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '告诉我们你的生日吧',
+              '填写生日信息',
               style: theme.textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 10),
             Text(
-              '在生日那天，Melo 会为你准备一份小小的惊喜。生日仅用于生日当天的祝福，不会公开展示，之后也可以随时修改。',
+              '填写生日以完善账号资料。生日不会公开展示，之后也可以随时修改。',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: scheme.onSurfaceVariant,
                 height: 1.5,

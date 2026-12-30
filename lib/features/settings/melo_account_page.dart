@@ -92,7 +92,7 @@ class _MeloAccountPageState extends ConsumerState<MeloAccountPage> {
                         SettingsTile(
                           icon: Icons.cake_rounded,
                           title: '生日',
-                          subtitle: '生日当天为你准备一份小惊喜',
+                          subtitle: '完善个人资料，不会公开展示',
                           badge: formatBirthdayDisplay(account.birthday),
                           showChevron: true,
                           onTap: () => _editBirthday(account),
@@ -425,7 +425,7 @@ class _BirthdayPickerSheetState extends State<_BirthdayPickerSheet> {
             ),
             const SizedBox(height: 8),
             Text(
-              '生日当天打开 Melo 会收到一份专属海报与歌曲。生日仅用于这一天的祝福，不会公开展示。',
+              '生日不会公开展示，之后可以随时修改或清除。',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: scheme.onSurfaceVariant,
                 height: 1.5,

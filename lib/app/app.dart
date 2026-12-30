@@ -50,6 +50,7 @@ class _MeloAppState extends ConsumerState<MeloApp> with WidgetsBindingObserver {
 
   var _showSplash = true;
   var _notificationFlowStarted = false;
+  var _birthdayLaunchTriggered = false;
 
   @override
   void initState() {
@@ -101,12 +102,16 @@ class _MeloAppState extends ConsumerState<MeloApp> with WidgetsBindingObserver {
     }
     setState(() => _showSplash = false);
     unawaited(_syncNotificationPermission());
-    unawaited(_handleBirthdayLaunch());
+    // 海报在图片加载完成后就会触发播放；这里作为海报被提前关闭或加载异常时的兜底。
+    unawaited(_triggerBirthdayLaunch());
     unawaited(_maybeShowBirthdayPrompt());
   }
 
-  /// 生日当天首次启动：海报结束后自动播放一次生日彩蛋歌曲。
-  Future<void> _handleBirthdayLaunch() async {
+  /// 生日当天首次启动：海报素材加载完成后立即自动播放一次生日歌曲。
+  Future<void> _triggerBirthdayLaunch() async {
+    if (_birthdayLaunchTriggered) {
+      return;
+    }
     final auth = ref.read(meloAuthControllerProvider);
     final account = auth.account;
     if (!auth.isSignedIn || account == null) {
@@ -116,6 +121,7 @@ class _MeloAppState extends ConsumerState<MeloApp> with WidgetsBindingObserver {
     if (!isBirthdayToday(account.birthday, now: now)) {
       return;
     }
+    _birthdayLaunchTriggered = true;
     final preferences = ref.read(birthdayPreferencesProvider);
     if (await preferences.hasPlayedSongToday(account.id, now)) {
       return;
@@ -352,6 +358,8 @@ class _MeloAppState extends ConsumerState<MeloApp> with WidgetsBindingObserver {
                     birthdayAge != null
                         ? BirthdayPosterPage(
                             age: birthdayAge,
+                            onArtworkReady: () =>
+                                unawaited(_triggerBirthdayLaunch()),
                             onFinished: _handleSplashFinished,
                           )
                         : LaunchSplash(onFinished: _handleSplashFinished),
