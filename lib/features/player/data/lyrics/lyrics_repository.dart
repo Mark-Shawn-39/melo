@@ -105,19 +105,32 @@ class LyricsRepository {
     return lyrics;
   }
 
-  /// 读取打包在应用内的本地 LRC 歌词。
+  /// 读取打包在应用内的本地歌词及其可选翻译。
   Future<Lyrics?> _fetchLocalLyrics(
     SearchPlatform platform,
     SearchSong song,
     String asset,
   ) async {
     final text = await rootBundle.loadString(asset);
+    String? translationRaw;
+    final rawTranslation = song.extras['translationAsset'];
+    final translationAsset = rawTranslation is String
+        ? rawTranslation.trim()
+        : '';
+    if (translationAsset.isNotEmpty) {
+      try {
+        translationRaw = await rootBundle.loadString(translationAsset);
+      } catch (error, stackTrace) {
+        appLogger.e('读取本地歌词翻译失败', error: error, stackTrace: stackTrace);
+      }
+    }
     return LyricParser.parseUploaded(
       text,
+      translationRaw: translationRaw,
       source: LyricsSource(
         platform: platform.name,
         songId: song.id,
-        format: 'lrc',
+        format: 'qrc',
         fetchedAt: DateTime.now(),
       ),
       song: song,

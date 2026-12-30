@@ -12,6 +12,7 @@ import 'birthday_config.dart';
 /// 时仍直接使用本地音源、封面与歌词，不依赖服务端换取直链。
 const birthdayAudioAssetKey = 'audioAsset';
 const birthdayLyricsAssetKey = 'lyricsAsset';
+const birthdayTranslationAssetKey = 'translationAsset';
 const birthdayArtFileUriKey = 'artFileUri';
 
 /// 构造本地打包的生日歌曲。
@@ -27,6 +28,7 @@ Future<SearchSong> buildBirthdaySong() async {
     extras: {
       birthdayAudioAssetKey: BirthdayConfig.songAsset,
       birthdayLyricsAssetKey: BirthdayConfig.lyricsAsset,
+      birthdayTranslationAssetKey: BirthdayConfig.translationAsset,
       birthdayArtFileUriKey: ?artFileUri,
     },
   );

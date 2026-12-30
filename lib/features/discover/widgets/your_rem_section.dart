@@ -70,9 +70,7 @@ class YourRemSection extends ConsumerWidget {
               const Spacer(),
               Padding(
                 padding: const EdgeInsets.only(top: 10),
-                child: _RemOpenButton(
-                  onTap: () => context.push<void>('/rem'),
-                ),
+                child: _RemOpenButton(onTap: () => context.push<void>('/rem')),
               ),
             ],
           ),

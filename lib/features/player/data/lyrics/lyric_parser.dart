@@ -181,6 +181,8 @@ abstract final class LyricParser {
     String raw, {
     LyricsSource? source,
     SearchSong? song,
+    String? translationRaw,
+    String? romanizationRaw,
   }) {
     final text = raw
         .replaceAll('\r\n', '\n')
@@ -217,7 +219,14 @@ abstract final class LyricParser {
       return null;
     }
 
-    return normalizeLyrics(lines: lines, source: source, song: song);
+    return normalizeLyrics(
+      lines: _attachRomanization(
+        _attachTranslations(lines, translationRaw),
+        romanizationRaw,
+      ),
+      source: source,
+      song: song,
+    );
   }
 
   static bool _hasWordsBeforeLine(List<LyricLine> lines) {

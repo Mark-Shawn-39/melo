@@ -20,6 +20,9 @@ abstract final class BirthdayConfig {
   /// 逐字歌词（QRC 文本，包含逐词时间轴）。
   static const lyricsAsset = 'assets/birthday/birthday_lyrics.qrc';
 
+  /// 歌词的翻译（行级 LRC，用于注入到原始歌词下方）。
+  static const translationAsset = 'assets/birthday/birthday_translation.lrc';
+
   static const songTitle = '生日快乐';
   static const songArtist = 'Melo';
   static const songAlbum = '生日惊喜';
